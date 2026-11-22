@@ -69,6 +69,7 @@ void Input::Update()
 	m_PendingMouseDeltaX = 0;
 	m_PendingMouseDeltaY = 0;
 
+	//
 	if (m_MouseLookRequested && GetKeyTrigger(VK_TAB))
 	{
 		m_MouseCapturePaused = !m_MouseCapturePaused;
