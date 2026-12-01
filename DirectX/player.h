@@ -11,23 +11,25 @@ class GrappleAnchor;
 class Player final : public GameObject
 {
 private:
-	enum class LocomotionAnimation
+	enum class LocomotionAnim
 	{
 		Idle,
-		Walking,
-		Running,
+		Walk,
+		Runn,
+
 	};
 
-	Vector3 m_Velocity{};
+	Vector3 m_Velocity{ 0.0f,0.0f,0.0f };
 
-	ID3D11InputLayout* m_VertexLayout{};
-	ID3D11VertexShader* m_VertexShader{};
-	ID3D11PixelShader* m_PixelShader{};
+	ID3D11Buffer* m_VertexBuffer;
+	ID3D11InputLayout* m_VertexLayout;
+	ID3D11VertexShader* m_VertexShader;
+	ID3D11PixelShader* m_PixelShader;
 
-	bool m_Grounded = true;
+	bool m_Ground = true;		//着地判定
 	bool m_Boosting{};
-	float m_MoveAnimation{};
-	LocomotionAnimation m_LocomotionAnimation = LocomotionAnimation::Idle;
+	float m_MoveAnimation = 0.0f;	//アニメーション
+	LocomotionAnim m_LocomotionAnimation = LocomotionAnim::Idle;	//アニメーションステート
 	float m_LocomotionAnimationElapsed{};
 	float m_RopeLength{};
 

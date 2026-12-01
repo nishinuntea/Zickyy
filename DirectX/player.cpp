@@ -30,42 +30,13 @@ void Player::Init()
 {
 	m_Layer = 1;
 
-#if defined(_WIN64)
-	//m_AnimationModel = AddComponent<AnimationModel>(this);
-	//if (!m_AnimationModel->Load(
-	//	"asset\\model\\action_adventure\\X Bot.fbx"))
-	//{
-	//	throw std::runtime_error(
-	//		"Failed to load animated player model: X Bot.fbx");
-	//}
-	//
-	//const auto loadAnimation = [this](
-	//	const char* FileName,
-	//	const char* AnimationName)
-	//{
-	//	if (!m_AnimationModel->LoadAnimation(FileName, AnimationName))
-	//	{
-	//		throw std::runtime_error(
-	//			std::string("Failed to load player animation: ") + FileName);
-	//	}
-	//};
-	//loadAnimation(
-	//	"asset\\model\\action_adventure\\idle.fbx",
-	//	"Idle");
-	//loadAnimation(
-	//	"asset\\model\\action_adventure\\walking.fbx",
-	//	"Walking");
-	//loadAnimation(
-	//	"asset\\model\\action_adventure\\running.fbx",
-	//	"Running");
-	//m_AnimationModel->SetLocalScale(0.01f);
-
-	ModelRenderer* modelRenderer = AddComponent<ModelRenderer>(this);
-	modelRenderer->Load("asset\\model\\boxPlayer.fbx");
-#else
-	ModelRenderer* modelRenderer = AddComponent<ModelRenderer>(this);
-	modelRenderer->Load("asset\\model\\boxPlayer.fbx"); 
-#endif
+	m_AnimationModel = AddComponent<AnimationModel>(this);
+	m_AnimationModel->Load("asset\\model\\player_siu.fbx");
+	//m_AnimationModel->LoadAnimation("asset\\model\\Kachujin_Attack.fbx", "Attack");
+	//m_AnimationModel->LoadAnimation("asset\\model\\Kachujin_Run.fbx", "Run");
+	//m_AnimationModel->LoadAnimation("asset\\model\\Kachujin_Idle.fbx", "Idle");
+	//m_AnimationName = "Idle";
+	//m_NextAnimationName = "Idle";
 
 	Renderer::CreateVertexShader(
 		&m_VertexShader,
@@ -75,6 +46,7 @@ void Player::Init()
 		&m_PixelShader,
 		"shader\\unlitTexturePS.cso");
 
+	//ジャンプSE
 	//m_JumpSE = AddComponent<Audio>(this);
 	//m_JumpSE->Load("asset\\audio\\wan.wav");
 
@@ -95,9 +67,16 @@ void Player::Uninit()
 
 void Player::Update(float DeltaTime)
 {
-	if (Input::GetKeyTrigger('R'))
+	//引き寄せ
+	if (Input::GetKeyTrigger('C'))
 	{
-		ResetMovement();
+
+	}
+
+	//磁石を投げる
+	if (Input::GetKeyPress('F'))
+	{
+
 	}
 
 	Camera* camera = Manager::GetGameObject<Camera>();
@@ -118,7 +97,7 @@ void Player::Update(float DeltaTime)
 
 	const float maximumSpeed = IsGrappling()
 		? (m_Boosting ? 68.0f : 50.0f)
-		: (m_Grounded ? 18.0f : 40.0f);
+		: (m_Ground ? 18.0f : 40.0f);
 	const float speed = m_Velocity.length();
 	if (speed > maximumSpeed)
 	{
@@ -255,17 +234,18 @@ void Player::UpdateGroundAndAirMovement(
 	const Vector3& MovementInput,
 	float DeltaTime)
 {
-	if (Input::GetKeyTrigger(VK_SPACE) && m_Grounded)
+	//ジャンプ
+	if (Input::GetKeyTrigger(VK_SPACE) && m_Ground)
 	{
 		m_Velocity.y = 15.0f;
-		m_Grounded = false;
+		m_Ground = false;
 		if (m_JumpSE != nullptr)
 		{
 			m_JumpSE->Play();
 		}
 	}
 
-	if (m_Grounded && !IsGrappling())
+	if ( !IsGrappling())
 	{
 		const Vector3 desiredVelocity = MovementInput * 12.0f;
 		const float response = std::min(1.0f, 10.0f * DeltaTime);
@@ -343,7 +323,7 @@ void Player::MoveWithCollisions(float DeltaTime)
 		16);
 	const Vector3 step = displacement / static_cast<float>(stepCount);
 
-	m_Grounded = false;
+	m_Ground = false;
 	for (int index = 0; index < stepCount; ++index)
 	{
 		const Vector3 previousPosition = m_Position;
@@ -364,7 +344,7 @@ void Player::ResolveCollisions(
 		{
 			m_Velocity.y = 0.0f;
 		}
-		m_Grounded = true;
+		m_Ground = true;
 	}
 
 	const auto buildings = Manager::GetGameObjects<Box>();
@@ -398,7 +378,7 @@ void Player::ResolveCollisions(
 		{
 			CandidatePosition.y = maximum.y;
 			m_Velocity.y = 0.0f;
-			m_Grounded = true;
+			m_Ground = true;
 			continue;
 		}
 
@@ -461,42 +441,42 @@ void Player::UpdateAnimation(float DeltaTime)
 	if (m_AnimationModel != nullptr)
 	{
 		m_LocomotionAnimationElapsed += DeltaTime;
-		LocomotionAnimation nextAnimation = m_LocomotionAnimation;
+		LocomotionAnim nextAnimation = m_LocomotionAnimation;
 
-		if (!m_Grounded)
+		if (!m_Ground)
 		{
-			nextAnimation = LocomotionAnimation::Idle;
+			nextAnimation = LocomotionAnim::Idle;
 		}
 		else
 		{
 			switch (m_LocomotionAnimation)
 			{
-			case LocomotionAnimation::Idle:
+			case LocomotionAnim::Idle:
 				if (horizontalSpeed > 0.75f)
 				{
-					nextAnimation = LocomotionAnimation::Walking;
+					nextAnimation = LocomotionAnim::Walk;
 				}
 				break;
-			case LocomotionAnimation::Walking:
+			case LocomotionAnim::Walk:
 				if (horizontalSpeed < 0.35f)
 				{
-					nextAnimation = LocomotionAnimation::Idle;
+					nextAnimation = LocomotionAnim::Idle;
 				}
 				else if (
 					horizontalSpeed > 8.0f &&
 					m_LocomotionAnimationElapsed >= AnimationTransitionDuration)
 				{
-					nextAnimation = LocomotionAnimation::Running;
+					nextAnimation = LocomotionAnim::Runn;
 				}
 				break;
-			case LocomotionAnimation::Running:
+			case LocomotionAnim::Runn:
 				if (horizontalSpeed < 0.35f)
 				{
-					nextAnimation = LocomotionAnimation::Idle;
+					nextAnimation = LocomotionAnim::Idle;
 				}
 				else if (horizontalSpeed < 6.0f)
 				{
-					nextAnimation = LocomotionAnimation::Walking;
+					nextAnimation = LocomotionAnim::Walk;
 				}
 				break;
 			}
@@ -511,13 +491,13 @@ void Player::UpdateAnimation(float DeltaTime)
 		const char* animationName = "Idle";
 		switch (m_LocomotionAnimation)
 		{
-		case LocomotionAnimation::Walking:
+		case LocomotionAnim::Walk:
 			animationName = "Walking";
 			break;
-		case LocomotionAnimation::Running:
+		case LocomotionAnim::Runn:
 			animationName = "Running";
 			break;
-		case LocomotionAnimation::Idle:
+		case LocomotionAnim::Idle:
 		default:
 			break;
 		}
@@ -527,7 +507,7 @@ void Player::UpdateAnimation(float DeltaTime)
 	}
 #endif
 
-	if (m_Grounded && horizontalSpeed > 0.5f)
+	if (m_Ground && horizontalSpeed > 0.5f)
 	{
 		m_MoveAnimation += horizontalSpeed * DeltaTime;
 		const float animation = sinf(m_MoveAnimation * 2.5f);
@@ -568,9 +548,9 @@ void Player::ResetMovement()
 	m_Rotation = {};
 	m_Scale = { 1.0f, 1.0f, 1.0f };
 	m_Velocity = {};
-	m_LocomotionAnimation = LocomotionAnimation::Idle;
+	m_LocomotionAnimation = LocomotionAnim::Idle;
 	m_LocomotionAnimationElapsed = 0.0f;
-	m_Grounded = true;
+	m_Ground = true;
 	m_MoveAnimation = 0.0f;
 	m_TargetAnchor = nullptr;
 }
